@@ -1,13 +1,12 @@
-// Netlify Function that runs the Express API (and serves admin-uploaded images).
+// Netlify Function (v2, native ESM) that runs the Express API and serves admin-uploaded images.
 // Data is kept in Netlify Blobs instead of the local JSON file.
+import '../../server/serverless-env.js'; // must stay first
 import serverless from 'serverless-http';
-import { connectLambda, getStore } from '@netlify/blobs';
+import { getStore } from '@netlify/blobs';
+import { useRemote, hydrate, flush } from '../../server/db.js';
+import app, { ensureAdmin } from '../../server/index.js';
 
-process.env.SERVERLESS = '1';
-const { useRemote, hydrate, flush } = await import('../../server/db.js');
-const { default: app, ensureAdmin } = await import('../../server/index.js');
-
-const PREFIX = '/.netlify/functions/api';
+export const config = { path: ['/api/*', '/uploads/*'] };
 
 useRemote({
   getData: () => getStore({ name: 'store-data', consistency: 'strong' }).get('db', { type: 'json' }),
@@ -21,13 +20,37 @@ useRemote({
 
 const run = serverless(app, { binary: ['image/*'] });
 
+/** Web Request -> Lambda-style event that serverless-http understands. */
+async function toEvent(req) {
+  const url = new URL(req.url);
+  const query = {};
+  const multi = {};
+  for (const [k, v] of url.searchParams) { query[k] = v; (multi[k] ||= []).push(v); }
+  const hasBody = !['GET', 'HEAD'].includes(req.method);
+  return {
+    httpMethod: req.method,
+    path: url.pathname,
+    queryStringParameters: query,
+    multiValueQueryStringParameters: multi,
+    headers: Object.fromEntries(req.headers),
+    body: hasBody ? Buffer.from(await req.arrayBuffer()).toString('base64') : null,
+    isBase64Encoded: hasBody,
+  };
+}
+
+function toResponse(r) {
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(r.headers || {})) headers.set(k, String(v));
+  for (const [k, vs] of Object.entries(r.multiValueHeaders || {})) { headers.delete(k); for (const v of vs) headers.append(k, String(v)); }
+  const body = r.statusCode === 204 || r.statusCode === 304 ? null : r.isBase64Encoded ? Buffer.from(r.body || '', 'base64') : r.body;
+  return new Response(body, { status: r.statusCode, headers });
+}
+
 // One request at a time per instance, so a request never sees another one's half-applied changes.
 let queue = Promise.resolve();
 
-export const handler = (event, context) => {
-  connectLambda(event);
-  // Requests arrive here through redirects in netlify.toml; make sure Express sees the original path.
-  if (event.path?.startsWith(PREFIX)) event.path = event.path.slice(PREFIX.length) || '/';
+export default async (req, context) => {
+  const event = await toEvent(req);
   const job = queue.then(async () => {
     await hydrate();
     ensureAdmin();
@@ -36,5 +59,5 @@ export const handler = (event, context) => {
     return res;
   });
   queue = job.catch(() => {});
-  return job;
+  return toResponse(await job);
 };

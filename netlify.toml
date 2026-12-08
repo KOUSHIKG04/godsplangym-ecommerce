@@ -10,18 +10,7 @@
 [functions]
   node_bundler = "esbuild"
 
-# API and admin-uploaded images go to the Express function.
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/api/api/:splat"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/uploads/*"
-  to = "/.netlify/functions/api/uploads/:splat"
-  status = 200
-  force = true
+# /api/* and /uploads/* are routed to the Express function by its own config.path (netlify/functions/api.mjs).
 
 # Single-page app: every other route loads index.html.
 [[redirects]]
