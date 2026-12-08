@@ -16,7 +16,7 @@ export const NAV = [
 export function Brand() {
   return (
     <Link to="/" className="brand" aria-label="Gods Plan Supplement — home">
-      <img src="/images/logo-icon.png" alt="" width="62" height="44" />
+      <img src="/images/logo-icon.webp" alt="" width="62" height="44" />
       <span className="brand__name"><b>GODS PLAN</b><span>SUPPLEMENT</span></span>
     </Link>
   );

@@ -27,6 +27,16 @@ function initial() {
   };
 }
 
+// Upgrades data saved by older versions. Returns true if anything changed.
+const PNG_TO_WEBP = /^\/images\/([a-z0-9-]+)\.png$/;
+function migrate(d) {
+  let changed = false;
+  const fix = (o, k) => { if (typeof o?.[k] === 'string' && PNG_TO_WEBP.test(o[k])) { o[k] = o[k].replace(PNG_TO_WEBP, '/images/$1.webp'); changed = true; } };
+  for (const p of d.products || []) { fix(p, 'image'); fix(p, 'thumb'); }
+  for (const o of d.orders || []) for (const l of o.items || []) fix(l, 'image');
+  return changed;
+}
+
 let data;
 let remote = null; // { getData, setData, getUpload, putUpload }
 let dirty = false;
@@ -42,6 +52,7 @@ export async function hydrate() {
   dirty = false;
   if (doc) data = doc;
   else { data = initial(); dirty = true; }
+  if (migrate(data)) dirty = true;
 }
 
 export async function flush() {
@@ -56,6 +67,7 @@ export function load() {
   if (remote) throw new Error('Database not hydrated for this request.');
   if (fs.existsSync(DB_FILE)) {
     data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+    if (migrate(data)) save();
   } else {
     data = initial();
     save();

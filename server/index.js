@@ -74,15 +74,67 @@ function orderView(o) {
 
 function canSeeOrder(req, order) {
   if (req.user && (req.user.role === 'admin' || order.userId === req.user.id)) return true;
-  const key = req.get('x-order-key') || req.query.key;
-  return Boolean(key) && key === order.accessKey;
+  const key = Buffer.from(String(req.get('x-order-key') || ''));
+  const want = Buffer.from(String(order.accessKey || ''));
+  return key.length > 0 && key.length === want.length && crypto.timingSafeEqual(key, want);
+}
+
+// ---------- abuse protection ----------
+const clientIp = (req) => req.get('x-nf-client-connection-ip') || req.ip || 'unknown';
+
+/** Fixed-window counter kept in the store, so limits hold across serverless instances. Returns true if allowed. */
+function allow(key, limit, windowMs) {
+  const store = db();
+  const now = Date.now();
+  const t = (store.throttle ||= {});
+  for (const k of Object.keys(t)) if (t[k].reset <= now) delete t[k];
+  const e = (t[key] ||= { count: 0, reset: now + windowMs });
+  e.count++;
+  save();
+  return e.count <= limit;
+}
+const tooMany = (res) => res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
+
+// Unpaid online orders hold stock for 30 minutes, then are cancelled and restocked.
+const PAYMENT_WINDOW_MS = 30 * 60 * 1000;
+function expireUnpaid() {
+  const store = db();
+  const cutoff = Date.now() - PAYMENT_WINDOW_MS;
+  let changed = false;
+  for (const o of store.orders) {
+    if (o.status === 'pending_payment' && Date.parse(o.createdAt) < cutoff) {
+      restock(o, store);
+      o.paymentStatus = 'failed';
+      setStatus(o, 'cancelled', 'Payment not completed in time');
+      changed = true;
+    }
+  }
+  if (changed) save();
 }
 
 // ---------- app ----------
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '6mb' }));
+app.set('trust proxy', 'loopback');
+// Same page CSP as netlify.toml, for when Express serves the built app locally.
+export const PAGE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  });
+  if (req.path.startsWith('/api/')) res.set({ 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'", 'Cache-Control': 'no-store' });
+  else res.set('Content-Security-Policy', PAGE_CSP);
+  next();
+});
+// Small bodies everywhere except admin routes (product image uploads).
+const smallJson = express.json({ limit: '100kb' });
+const bigJson = express.json({ limit: '6mb' });
+app.use((req, res, next) => (req.path.startsWith('/api/admin/') ? bigJson : smallJson)(req, res, next));
 app.use(attachUser);
+app.use('/api', (_req, _res, next) => { expireUnpaid(); next(); });
 
 const api = express.Router();
 
@@ -120,6 +172,7 @@ api.get('/products/:slug', (req, res) => {
 });
 
 api.post('/products/:id/reviews', requireUser, (req, res) => {
+  if (!allow(`review:${req.user.id}`, 10, 60 * 60 * 1000)) return tooMany(res);
   const store = db();
   const p = store.products.find((x) => x.id === req.params.id);
   if (!p) return res.status(404).json({ error: 'Product not found.' });
@@ -141,6 +194,7 @@ api.post('/cart/quote', (req, res) => {
 
 // Auth
 api.post('/auth/register', (req, res) => {
+  if (!allow(`register:${clientIp(req)}`, 5, 60 * 60 * 1000)) return tooMany(res);
   const store = db();
   const name = str(req.body?.name, 80);
   const email = str(req.body?.email, 120).toLowerCase();
@@ -160,8 +214,17 @@ api.post('/auth/register', (req, res) => {
 api.post('/auth/login', (req, res) => {
   const email = str(req.body?.email, 120).toLowerCase();
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const ip = clientIp(req);
+  const acctKey = `login:${ip}:${email}`;
+  const t = db().throttle || {};
+  if ((t[acctKey]?.reset > Date.now() && t[acctKey].count >= 8) || (t[`login-ip:${ip}`]?.reset > Date.now() && t[`login-ip:${ip}`].count >= 30)) return tooMany(res);
   const user = db().users.find((u) => u.email === email);
-  if (!user || !verifyPassword(password, user.password)) return res.status(401).json({ error: 'Email or password is incorrect.' });
+  if (!user || !verifyPassword(password, user.password)) {
+    allow(acctKey, 8, 15 * 60 * 1000);
+    allow(`login-ip:${ip}`, 30, 15 * 60 * 1000);
+    return res.status(401).json({ error: 'Email or password is incorrect.' });
+  }
+  if (db().throttle?.[acctKey]) { delete db().throttle[acctKey]; save(); }
   res.json({ token: issueToken(user), user: publicUser(user) });
 });
 
@@ -193,6 +256,7 @@ api.get('/me/orders', requireUser, (req, res) => {
 
 // Orders
 api.post('/orders', (req, res) => {
+  if (!allow(`order:${clientIp(req)}`, 20, 60 * 60 * 1000)) return tooMany(res);
   const store = db();
   const body = req.body || {};
   const customer = { name: str(body.customer?.name, 80), email: str(body.customer?.email, 120).toLowerCase(), phone: str(body.customer?.phone, 15) };
@@ -295,6 +359,7 @@ api.post('/orders/:id/cancel', (req, res) => {
 });
 
 api.get('/track', (req, res) => {
+  if (!allow(`track:${clientIp(req)}`, 30, 15 * 60 * 1000)) return tooMany(res);
   const number = str(req.query.order, 30).toUpperCase();
   const phone = str(req.query.phone, 15);
   const order = db().orders.find((o) => o.number === number && o.customer.phone === phone);
@@ -305,6 +370,7 @@ api.get('/track', (req, res) => {
 
 // Newsletter & contact
 api.post('/newsletter', (req, res) => {
+  if (!allow(`newsletter:${clientIp(req)}`, 10, 60 * 60 * 1000)) return tooMany(res);
   const store = db();
   const email = str(req.body?.email, 120).toLowerCase();
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
@@ -316,6 +382,7 @@ api.post('/newsletter', (req, res) => {
 });
 
 api.post('/contact', (req, res) => {
+  if (!allow(`contact:${clientIp(req)}`, 5, 60 * 60 * 1000)) return tooMany(res);
   const store = db();
   const msg = { id: id('m_'), name: str(req.body?.name, 80), email: str(req.body?.email, 120), message: str(req.body?.message, 2000), createdAt: new Date().toISOString() };
   if (msg.name.length < 2 || !EMAIL_RE.test(msg.email) || msg.message.length < 10) return res.status(400).json({ error: 'Please fill in your name, a valid email and a message (10+ characters).' });

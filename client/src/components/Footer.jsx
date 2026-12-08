@@ -17,7 +17,7 @@ export default function Footer() {
       <div className="container">
         <div className="footer__top">
           <div className="footer__brand">
-            <img src="/images/logo-full.png" alt="Gods Plan Supplements" width="220" height="147" />
+            <img src="/images/logo-full.webp" alt="Gods Plan Supplements" width="220" height="147" />
             <p>Authentic sports nutrition, delivered with faith. Official reseller of GNC, C9 Nutrition &amp; Outlast Labz.</p>
             <Socials />
           </div>

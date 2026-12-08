@@ -6,7 +6,11 @@ import { getStore } from '@netlify/blobs';
 import { useRemote, hydrate, flush } from '../../server/db.js';
 import app, { ensureAdmin } from '../../server/index.js';
 
-export const config = { path: ['/api/*', '/uploads/*'] };
+export const config = {
+  path: ['/api/*', '/uploads/*'],
+  // Netlify edge rate limit per visitor IP, on top of the app's own per-action limits.
+  rateLimit: { windowLimit: 180, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+};
 
 useRemote({
   getData: () => getStore({ name: 'store-data', consistency: 'strong' }).get('db', { type: 'json' }),
