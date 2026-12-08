@@ -13,10 +13,11 @@
     "test": "node --test server/test/*.test.js"
   },
   "dependencies": {
-    "express": "^5.1.0"
+    "@netlify/blobs": "^11.1.12",
+    "express": "^5.1.0",
+    "serverless-http": "^4.0.0"
   },
   "engines": {
-    "node": ">=20.12"
+    "node": ">=22.12"
   }
 }
-

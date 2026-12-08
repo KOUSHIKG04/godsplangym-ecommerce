@@ -37,6 +37,16 @@ Copy `server/.env.example` to `server/.env`. Set:
 
 Log in at `/account` with the admin account to see the **Admin dashboard** link, or go to `/admin` directly.
 
+## Deploy on Netlify
+
+The repo is ready for Netlify: `netlify.toml` builds the React app into `client/dist`, and the Express API runs as a Netlify Function (`netlify/functions/api.mjs`). On Netlify, store data and admin-uploaded images are kept in **Netlify Blobs** instead of local files.
+
+1. In Netlify, choose **Add new project → Import an existing project → GitHub**, and pick this repository. The build settings are read from `netlify.toml`; leave them as they are.
+2. Under **Environment variables**, add `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 8 characters). The admin account is created on the first request.
+3. Deploy. Every push to `main` redeploys automatically.
+
+Limitation: the store data lives in a single Blobs entry, so two orders written at exactly the same moment from different function instances can overwrite each other. That's fine for a demo or a small shop; for real volume, move to a database such as Netlify DB/Postgres.
+
 ## What's included
 
 - **Storefront**:

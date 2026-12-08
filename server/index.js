@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { db, save, id } from './db.js';
+import { db, save, id, putUpload, getUpload, isRemote, UPLOAD_DIR } from './db.js';
 import { quote } from './pricing.js';
 import { hashPassword, verifyPassword, issueToken, publicUser, attachUser, requireUser, requireAdmin } from './auth.js';
 
@@ -12,11 +12,10 @@ const envFile = path.join(here, '.env');
 if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 
 const PORT = Number(process.env.PORT) || 4000;
-const UPLOAD_DIR = path.join(here, 'uploads');
 const CLIENT_DIST = path.join(here, '..', 'client', 'dist');
 
 // ---------- bootstrap admin account from server/.env ----------
-function ensureAdmin() {
+export function ensureAdmin() {
   const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD || '';
   if (!email || password.length < 8) return;
@@ -27,7 +26,7 @@ function ensureAdmin() {
     console.log(`Admin account ready: ${email}`);
   }
 }
-ensureAdmin();
+if (!process.env.SERVERLESS) ensureAdmin();
 
 // ---------- helpers ----------
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -450,14 +449,13 @@ admin.delete('/products/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-admin.post('/upload', (req, res) => {
+admin.post('/upload', async (req, res) => {
   const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(req.body?.dataUrl || '');
   if (!match) return res.status(400).json({ error: 'Upload a PNG, JPG or WebP image.' });
   const buf = Buffer.from(match[2], 'base64');
   if (buf.length > 4 * 1024 * 1024) return res.status(413).json({ error: 'Image must be under 4 MB.' });
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   const file = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${match[1] === 'jpeg' ? 'jpg' : match[1]}`;
-  fs.writeFileSync(path.join(UPLOAD_DIR, file), buf);
+  await putUpload(file, buf, `image/${match[1]}`);
   res.status(201).json({ url: `/uploads/${file}` });
 });
 
@@ -469,6 +467,11 @@ api.use((_req, res) => res.status(404).json({ error: 'Not found.' }));
 
 app.use('/api', api);
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
+app.get('/uploads/:file', async (req, res) => {
+  const hit = isRemote() && /^[\w.-]+$/.test(req.params.file) ? await getUpload(req.params.file) : null;
+  if (!hit) return res.status(404).end();
+  res.set('Cache-Control', 'public, max-age=604800, immutable').type(hit.contentType || 'application/octet-stream').send(hit.buf);
+});
 
 // Serve the built React app in production.
 if (fs.existsSync(CLIENT_DIST)) {
@@ -484,7 +487,7 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Something went wrong. Please try again.' });
 });
 
-if (process.env.NODE_ENV !== 'test') {
+if (process.env.NODE_ENV !== 'test' && !process.env.SERVERLESS) {
   app.listen(PORT, () => console.log(`Gods Plan API running on http://localhost:${PORT}`));
 }
 
