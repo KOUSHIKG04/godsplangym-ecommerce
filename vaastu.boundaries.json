@@ -1,0 +1,44 @@
+{
+  "include": ["apps/web/src", "apps/api/src"],
+  "exclude": ["**/test/**", "**/*.test.ts", "**/.next/**"],
+  "autoDetect": true,
+  "noCycles": true,
+  "rules": [
+    {
+      "name": "Apps never import each other",
+      "isolate": "apps/*",
+      "allowPublicEntry": false
+    },
+    {
+      "name": "Web features stay isolated via public entry",
+      "isolate": "apps/web/src/features/*",
+      "allowPublicEntry": true
+    },
+    {
+      "name": "Web shared code never depends on features, shell, or app",
+      "from": "apps/web/src/shared/**",
+      "disallow": ["apps/web/src/features/**", "apps/web/src/shell/**", "apps/web/src/app/**"]
+    },
+    {
+      "name": "Web shell never imports feature internals",
+      "from": "apps/web/src/shell/**",
+      "disallow": ["apps/web/src/features/*/**"],
+      "except": ["apps/web/src/features/*/index.ts"]
+    },
+    {
+      "name": "Web features never import app routes",
+      "from": "apps/web/src/features/**",
+      "disallow": ["apps/web/src/app/**"]
+    },
+    {
+      "name": "API shared libs never import features or entrypoint",
+      "from": "apps/api/src/lib/**",
+      "disallow": ["apps/api/src/features/**", "apps/api/src/index.ts", "apps/api/src/http.ts"]
+    },
+    {
+      "name": "API features never import entrypoint",
+      "from": "apps/api/src/features/**",
+      "disallow": ["apps/api/src/index.ts"]
+    }
+  ]
+}
