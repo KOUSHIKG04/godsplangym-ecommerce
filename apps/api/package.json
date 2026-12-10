@@ -7,6 +7,7 @@
     "dev": "bun --watch src/index.ts",
     "dev:demo": "bun dev/demo-server.ts",
     "build": "bun build src/index.ts --target=bun --outdir=dist --minify-syntax --sourcemap=linked",
+    "build:vercel": "bun build src/vercel.ts --target=node --format=esm --outfile=dist/vercel.js",
     "start": "NODE_ENV=production bun dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "bun test --timeout 60000",
