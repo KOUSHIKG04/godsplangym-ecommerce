@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Providers } from "../shell/Providers.tsx";
 import { AppShell } from "../shell/AppShell.tsx";
 import { loadCatalog } from "../features/catalog/index.ts";
+import { api } from "../shared/server/api.ts";
 import { Bebas_Neue, Montserrat, Rajdhani } from "next/font/google";
 import "../styles/global.css";
 
@@ -41,7 +42,7 @@ export const viewport: Viewport = {
 export const revalidate = 60;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const catalog = await loadCatalog();
+  const catalog = await loadCatalog(process.env.VERCEL ? api.handle : undefined);
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${brand.variable}`}>
       <body>

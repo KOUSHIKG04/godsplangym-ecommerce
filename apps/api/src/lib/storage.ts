@@ -24,7 +24,7 @@ export function supabaseStorage(
       const res = await fetch(object(name), {
         method: "POST",
         headers: { ...headers, "content-type": contentType, "x-upsert": "false" },
-        body,
+        body: body as Uint8Array<ArrayBuffer>,
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) throw new Error(`Upload failed with status ${res.status}`);

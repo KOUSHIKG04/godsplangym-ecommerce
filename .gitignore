@@ -15,5 +15,5 @@ netlify/
 netlify.toml
 *.tsbuildinfo
 
-# API bundles (bun run build, bun run build:vercel)
+# API bundle (bun run build)
 apps/api/dist/
