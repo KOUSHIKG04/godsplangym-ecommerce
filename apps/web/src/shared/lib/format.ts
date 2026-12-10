@@ -1,8 +1,4 @@
-export const inr = (n: number | string | null | undefined): string =>
-  "₹" + Math.round(Number(n) || 0).toLocaleString("en-IN");
-
-export const pctOff = (price: number, mrp: number): number =>
-  mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
+export { inr, pctOff } from "@gods-plan/shared";
 
 export function deliveryWindow(days: [number, number] = [3, 5]): string {
   const fmt = (d: Date) =>

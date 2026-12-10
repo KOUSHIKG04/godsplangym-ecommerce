@@ -1,5 +1,5 @@
 {
-  "include": ["apps/web/src", "apps/api/src"],
+  "include": ["apps/web/src", "apps/api/src", "packages/shared/src"],
   "exclude": ["**/test/**", "**/*.test.ts", "**/.next/**"],
   "autoDetect": true,
   "noCycles": true,
@@ -31,14 +31,50 @@
       "disallow": ["apps/web/src/app/**"]
     },
     {
-      "name": "API shared libs never import features or entrypoint",
-      "from": "apps/api/src/lib/**",
-      "disallow": ["apps/api/src/features/**", "apps/api/src/index.ts", "apps/api/src/http.ts"]
+      "name": "Shared package never imports the apps",
+      "from": "packages/shared/src/**",
+      "disallow": ["apps/**"]
     },
     {
-      "name": "API features never import entrypoint",
-      "from": "apps/api/src/features/**",
-      "disallow": ["apps/api/src/index.ts"]
+      "name": "API lib is the bottom layer",
+      "from": "apps/api/src/lib/**",
+      "disallow": [
+        "apps/api/src/repositories/**",
+        "apps/api/src/services/**",
+        "apps/api/src/routes/**",
+        "apps/api/src/middleware/**",
+        "apps/api/src/app.ts",
+        "apps/api/src/server.ts",
+        "apps/api/src/index.ts"
+      ]
+    },
+    {
+      "name": "API repositories only use lib",
+      "from": "apps/api/src/repositories/**",
+      "disallow": [
+        "apps/api/src/services/**",
+        "apps/api/src/routes/**",
+        "apps/api/src/middleware/**",
+        "apps/api/src/app.ts",
+        "apps/api/src/server.ts",
+        "apps/api/src/index.ts"
+      ]
+    },
+    {
+      "name": "API services never import routes or the app",
+      "from": "apps/api/src/services/**",
+      "disallow": [
+        "apps/api/src/routes/**",
+        "apps/api/src/middleware/**",
+        "apps/api/src/app.ts",
+        "apps/api/src/server.ts",
+        "apps/api/src/index.ts"
+      ]
+    },
+    {
+      "name": "API routes never import the app or entrypoint",
+      "from": "apps/api/src/routes/**",
+      "disallow": ["apps/api/src/app.ts", "apps/api/src/server.ts", "apps/api/src/index.ts"]
     }
   ]
 }

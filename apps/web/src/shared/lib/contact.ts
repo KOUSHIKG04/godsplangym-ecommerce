@@ -4,22 +4,27 @@
 
 export const parentBrand = {
   name: "God's Plan Gym",
-  city: 'Shivamogga',
+  city: "Shivamogga",
 } as const;
 
 export const contact = {
-  email: 'Godsplangym01@gmail.com',
+  email: "Godsplangym01@gmail.com",
   phones: [
-    { label: '+91 76766 66698', tel: '+917676666698' },
-    { label: '+91 87621 55135', tel: '+918762155135' },
+    { label: "+91 76766 66698", tel: "+917676666698" },
+    { label: "+91 87621 55135", tel: "+918762155135" },
   ],
   addressLines: [
-    '4th Floor, Shivmurthy Circle, above Reliance Trends,',
-    'Yalburgi Colony, Jayanagar, Shivamogga, Karnataka,',
-    'India, 577201',
+    "4th Floor, Shivmurthy Circle, above Reliance Trends,",
+    "Yalburgi Colony, Jayanagar, Shivamogga, Karnataka,",
+    "India, 577201",
   ],
 } as const;
 
 export const socials = [
-  { kind: 'instagram', label: 'Instagram', handle: '@godsplangym01', href: 'https://www.instagram.com/godsplangym01/' },
+  {
+    kind: "instagram",
+    label: "Instagram",
+    handle: "@godsplangym01",
+    href: "https://www.instagram.com/godsplangym01/",
+  },
 ] as const;

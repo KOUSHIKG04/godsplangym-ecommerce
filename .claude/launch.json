@@ -3,33 +3,27 @@
   "configurations": [
     {
       "name": "web",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "--prefix",
-        "apps/web",
-        "run",
-        "start"
-      ],
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--cwd", "apps/web", "start"],
+      "port": 3000
+    },
+    {
+      "name": "web-dev",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--cwd", "apps/web", "dev"],
       "port": 3000
     },
     {
       "name": "api",
       "runtimeExecutable": "bun",
-      "runtimeArgs": [
-        "apps/api/src/index.ts"
-      ],
+      "runtimeArgs": ["run", "--cwd", "apps/api", "dev"],
       "port": 4000
     },
     {
-      "name": "web-dev",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "--prefix",
-        "apps/web",
-        "run",
-        "dev"
-      ],
-      "port": 3000
+      "name": "api-demo",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--cwd", "apps/api", "dev:demo"],
+      "port": 4000
     }
   ]
 }

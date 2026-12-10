@@ -1,27 +1,27 @@
-'use client';
-import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import ProductCard from '../components/ProductCard.tsx';
-import Icon from '../../../shared/ui/Icon.tsx';
-import { useCatalog } from '../CatalogContext.tsx';
-import { listings } from '../listings.ts';
-import { pctOff } from '../../../shared/lib/format.ts';
-import type { ProductListing } from '../../../shared/types.ts';
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import ProductCard from "../components/ProductCard.tsx";
+import Icon from "../../../shared/ui/Icon.tsx";
+import { useCatalog } from "../CatalogContext.tsx";
+import { listings } from "../listings.ts";
+import { pctOff } from "../../../shared/lib/format.ts";
+import type { ProductListing } from "../../../shared/types.ts";
 
 const PRICES = [
-  ['', 'Any price'],
-  ['0-999', 'Under ₹1,000'],
-  ['1000-2999', '₹1,000 – ₹2,999'],
-  ['3000-4999', '₹3,000 – ₹4,999'],
-  ['5000-100000', '₹5,000 & above'],
+  ["", "Any price"],
+  ["0-999", "Under ₹1,000"],
+  ["1000-2999", "₹1,000 – ₹2,999"],
+  ["3000-4999", "₹3,000 – ₹4,999"],
+  ["5000-100000", "₹5,000 & above"],
 ];
 const SORTS = [
-  ['featured', 'Featured'],
-  ['price-asc', 'Price: low to high'],
-  ['price-desc', 'Price: high to low'],
-  ['discount', 'Biggest discount'],
-  ['rating', 'Top rated'],
+  ["featured", "Featured"],
+  ["price-asc", "Price: low to high"],
+  ["price-desc", "Price: high to low"],
+  ["discount", "Biggest discount"],
+  ["rating", "Top rated"],
 ];
 
 export default function Shop() {
@@ -30,16 +30,17 @@ export default function Shop() {
   const pathname = usePathname();
   const params = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
-  const category = params.get('category') || '';
-  const brand = params.get('brand') || '';
-  const price = params.get('price') || '';
-  const sort = params.get('sort') || 'featured';
-  const q = params.get('q') || '';
-  const inStock = params.get('stock') === '1';
+  const category = params.get("category") || "";
+  const brand = params.get("brand") || "";
+  const price = params.get("price") || "";
+  const sort = params.get("sort") || "featured";
+  const q = params.get("q") || "";
+  const inStock = params.get("stock") === "1";
 
   const set = (k: string, v: string) => {
     const next = new URLSearchParams(params.toString());
-    if (v) next.set(k, v); else next.delete(k);
+    if (v) next.set(k, v);
+    else next.delete(k);
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
@@ -53,44 +54,81 @@ export default function Shop() {
     if (brand) list = list.filter((l) => l.product.brand === brand);
     if (q) {
       const n = q.toLowerCase();
-      list = list.filter((l) => [l.product.name, l.product.brand, l.product.category, l.product.flavor, l.variant.label].join(' ').toLowerCase().includes(n));
+      list = list.filter((l) =>
+        [l.product.name, l.product.brand, l.product.category, l.product.flavor, l.variant.label]
+          .join(" ")
+          .toLowerCase()
+          .includes(n),
+      );
     }
     if (price) {
-      const [min, max] = price.split('-').map(Number);
+      const [min, max] = price.split("-").map(Number);
       list = list.filter((l) => l.variant.price >= min && l.variant.price <= max);
     }
     if (inStock) list = list.filter((l) => l.variant.stock > 0);
     const sorters: Record<string, (a: ProductListing, b: ProductListing) => number> = {
-      'price-asc': (a, b) => a.variant.price - b.variant.price,
-      'price-desc': (a, b) => b.variant.price - a.variant.price,
-      discount: (a, b) => pctOff(b.variant.price, b.variant.mrp) - pctOff(a.variant.price, a.variant.mrp),
+      "price-asc": (a, b) => a.variant.price - b.variant.price,
+      "price-desc": (a, b) => b.variant.price - a.variant.price,
+      discount: (a, b) =>
+        pctOff(b.variant.price, b.variant.mrp) - pctOff(a.variant.price, a.variant.mrp),
       rating: (a, b) => b.product.rating - a.product.rating,
     };
     const by = sorters[sort];
     return by ? [...list].sort(by) : list;
   }, [products, category, brand, q, price, inStock, sort]);
 
-  const title = q ? `RESULTS FOR “${q.toUpperCase()}”` : sort === 'discount' && !category ? 'OFFERS & DEALS' : (cat?.name || 'SHOP ALL').toUpperCase();
-  useEffect(() => { document.title = `${title} — Gods Plan Supplement`; }, [title]);
+  const title = q
+    ? `RESULTS FOR “${q.toUpperCase()}”`
+    : sort === "discount" && !category
+      ? "OFFERS & DEALS"
+      : (cat?.name || "SHOP ALL").toUpperCase();
+  useEffect(() => {
+    document.title = `${title} — Gods Plan Supplement`;
+  }, [title]);
 
   return (
     <>
       <div className="page-head">
         <div className="container">
-          <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link>/<Link href="/shop">Shop</Link>{cat && <>/<span>{cat.name}</span></>}</nav>
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <Link href="/">Home</Link>/<Link href="/shop">Shop</Link>
+            {cat && (
+              <>
+                /<span>{cat.name}</span>
+              </>
+            )}
+          </nav>
           <h1>{title}</h1>
-          {cat && <p className="muted" style={{ margin: '6px 0 0' }}>{cat.tagline}</p>}
+          {cat && (
+            <p className="muted" style={{ margin: "6px 0 0" }}>
+              {cat.tagline}
+            </p>
+          )}
         </div>
       </div>
       <div className="container shop">
-        <aside className={`filters ${showFilters ? 'is-open' : ''}`} aria-label="Filters">
+        <aside className={`filters ${showFilters ? "is-open" : ""}`} aria-label="Filters">
           <div>
             <h4>CATEGORY</h4>
             <div className="filter-list">
-              <button className={`filter-opt ${!category ? 'is-active' : ''}`} onClick={() => set('category', '')}>All products <small>{listings(products).length}</small></button>
+              <button
+                className={`filter-opt ${!category ? "is-active" : ""}`}
+                onClick={() => set("category", "")}
+              >
+                All products <small>{listings(products).length}</small>
+              </button>
               {categories.map((c) => (
-                <button key={c.id} className={`filter-opt ${category === c.id ? 'is-active' : ''}`} onClick={() => set('category', c.id)}>
-                  {c.name} <small>{c.count ? listings(products.filter((p) => p.category === c.id)).length : 'Soon'}</small>
+                <button
+                  key={c.id}
+                  className={`filter-opt ${category === c.id ? "is-active" : ""}`}
+                  onClick={() => set("category", c.id)}
+                >
+                  {c.name}{" "}
+                  <small>
+                    {c.count
+                      ? listings(products.filter((p) => p.category === c.id)).length
+                      : "Soon"}
+                  </small>
                 </button>
               ))}
             </div>
@@ -98,57 +136,135 @@ export default function Shop() {
           <div>
             <h4>BRAND</h4>
             <div className="filter-list">
-              <button className={`filter-opt ${!brand ? 'is-active' : ''}`} onClick={() => set('brand', '')}>All brands</button>
-              {brands.map((b) => <button key={b} className={`filter-opt ${brand === b ? 'is-active' : ''}`} onClick={() => set('brand', b)}>{b}</button>)}
+              <button
+                className={`filter-opt ${!brand ? "is-active" : ""}`}
+                onClick={() => set("brand", "")}
+              >
+                All brands
+              </button>
+              {brands.map((b) => (
+                <button
+                  key={b}
+                  className={`filter-opt ${brand === b ? "is-active" : ""}`}
+                  onClick={() => set("brand", b)}
+                >
+                  {b}
+                </button>
+              ))}
             </div>
           </div>
           <div>
             <h4>PRICE</h4>
             <div className="filter-list">
-              {PRICES.map(([k, l]) => <button key={l} className={`filter-opt ${price === k ? 'is-active' : ''}`} onClick={() => set('price', k)}>{l}</button>)}
+              {PRICES.map(([k, l]) => (
+                <button
+                  key={l}
+                  className={`filter-opt ${price === k ? "is-active" : ""}`}
+                  onClick={() => set("price", k)}
+                >
+                  {l}
+                </button>
+              ))}
             </div>
           </div>
-          <label className="filter-opt" style={{ cursor: 'pointer' }}>
+          <label className="filter-opt" style={{ cursor: "pointer" }}>
             <span>In stock only</span>
-            <input type="checkbox" checked={inStock} onChange={(e) => set('stock', e.target.checked ? '1' : '')} style={{ accentColor: 'var(--gold-500)' }} />
+            <input
+              type="checkbox"
+              checked={inStock}
+              onChange={(e) => set("stock", e.target.checked ? "1" : "")}
+              style={{ accentColor: "var(--gold-500)" }}
+            />
           </label>
         </aside>
 
         <div>
           <div className="shop__bar">
-            <span className="muted" style={{ fontSize: 13 }}>{loading ? 'Loading…' : `${results.length} product${results.length === 1 ? '' : 's'}`}</span>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button className="btn btn--outline btn--sm filters-toggle" onClick={() => setShowFilters((s) => !s)}><Icon name="filter" size={14} /> Filters</button>
-              <label className="sr-only" htmlFor="sort">Sort by</label>
-              <select id="sort" className="select" value={sort} onChange={(e) => set('sort', e.target.value === 'featured' ? '' : e.target.value)}>
-                {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            <span className="muted" style={{ fontSize: 13 }}>
+              {loading ? "Loading…" : `${results.length} product${results.length === 1 ? "" : "s"}`}
+            </span>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button
+                className="btn btn--outline btn--sm filters-toggle"
+                onClick={() => setShowFilters((s) => !s)}
+              >
+                <Icon name="filter" size={14} /> Filters
+              </button>
+              <label className="sr-only" htmlFor="sort">
+                Sort by
+              </label>
+              <select
+                id="sort"
+                className="select"
+                value={sort}
+                onChange={(e) => set("sort", e.target.value === "featured" ? "" : e.target.value)}
+              >
+                {SORTS.map(([k, l]) => (
+                  <option key={k} value={k}>
+                    {l}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
           {(q || brand || price || inStock) && (
             <div className="tabs" style={{ marginBottom: 20 }}>
-              {q && <button className="tab" onClick={() => set('q', '')}>“{q}” ✕</button>}
-              {brand && <button className="tab" onClick={() => set('brand', '')}>{brand} ✕</button>}
-              {price && <button className="tab" onClick={() => set('price', '')}>{PRICES.find((p) => p[0] === price)?.[1]} ✕</button>}
-              {inStock && <button className="tab" onClick={() => set('stock', '')}>In stock ✕</button>}
+              {q && (
+                <button className="tab" onClick={() => set("q", "")}>
+                  “{q}” ✕
+                </button>
+              )}
+              {brand && (
+                <button className="tab" onClick={() => set("brand", "")}>
+                  {brand} ✕
+                </button>
+              )}
+              {price && (
+                <button className="tab" onClick={() => set("price", "")}>
+                  {PRICES.find((p) => p[0] === price)?.[1]} ✕
+                </button>
+              )}
+              {inStock && (
+                <button className="tab" onClick={() => set("stock", "")}>
+                  In stock ✕
+                </button>
+              )}
             </div>
           )}
           {loading ? (
-            <div className="product-grid product-grid--3">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 470 }} />)}</div>
+            <div className="product-grid product-grid--3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="skeleton" style={{ height: 470 }} />
+              ))}
+            </div>
           ) : results.length ? (
-            <div className="product-grid product-grid--3">{results.map((l) => <ProductCard key={l.key} product={l.product} variant={l.variant} />)}</div>
+            <div className="product-grid product-grid--3">
+              {results.map((l) => (
+                <ProductCard key={l.key} product={l.product} variant={l.variant} />
+              ))}
+            </div>
           ) : cat && !cat.count ? (
             <div className="panel empty">
               <Icon name="zap" size={44} />
               <h2>{cat.name.toUpperCase()} — LANDING SOON</h2>
-              <p className="muted" style={{ maxWidth: 440 }}>We only stock products sourced directly from the brand. {cat.name} is on its way — join the plan on the home page to be told first.</p>
-              <Link href="/shop" className="btn btn--gold">Browse available products</Link>
+              <p className="muted" style={{ maxWidth: 440 }}>
+                We only stock products sourced directly from the brand. {cat.name} is on its way —
+                join the plan on the home page to be told first.
+              </p>
+              <Link href="/shop" className="btn btn--gold">
+                Browse available products
+              </Link>
             </div>
           ) : (
             <div className="panel empty">
               <h2>NO MATCHES</h2>
               <p className="muted">Try removing a filter or searching for something else.</p>
-              <button className="btn btn--gold" onClick={() => router.replace(pathname, { scroll: false })}>Clear all filters</button>
+              <button
+                className="btn btn--gold"
+                onClick={() => router.replace(pathname, { scroll: false })}
+              >
+                Clear all filters
+              </button>
             </div>
           )}
         </div>

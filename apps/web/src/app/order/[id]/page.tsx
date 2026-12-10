@@ -1,5 +1,5 @@
-import { Suspense } from 'react';
-import { Order } from '../../../features/orders/index.ts';
+import { Suspense } from "react";
+import { Order } from "../../../features/orders/index.ts";
 
 export default function OrderPage() {
   return (

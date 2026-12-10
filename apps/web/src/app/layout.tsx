@@ -1,24 +1,40 @@
-import type { Metadata, Viewport } from 'next';
-import type { ReactNode } from 'react';
-import { Providers } from '../shell/Providers.tsx';
-import { AppShell } from '../shell/AppShell.tsx';
-import { loadCatalog } from '../features/catalog/index.ts';
-import { Bebas_Neue, Montserrat, Rajdhani } from 'next/font/google';
-import '../styles/global.css';
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+import { Providers } from "../shell/Providers.tsx";
+import { AppShell } from "../shell/AppShell.tsx";
+import { loadCatalog } from "../features/catalog/index.ts";
+import { Bebas_Neue, Montserrat, Rajdhani } from "next/font/google";
+import "../styles/global.css";
 
-const display = Bebas_Neue({ weight: '400', subsets: ['latin'], display: 'swap', variable: '--font-display' });
-const body = Montserrat({ weight: ['400', '500', '600', '700'], style: ['normal', 'italic'], subsets: ['latin'], display: 'swap', variable: '--font-body' });
-const brand = Rajdhani({ weight: ['600', '700'], subsets: ['latin'], display: 'swap', variable: '--font-brand' });
+const display = Bebas_Neue({
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-display",
+});
+const body = Montserrat({
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-body",
+});
+const brand = Rajdhani({
+  weight: ["600", "700"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-brand",
+});
 
 export const metadata: Metadata = {
-  title: 'Gods Plan Supplement — Authentic Sports Nutrition',
+  title: "Gods Plan Supplement — Authentic Sports Nutrition",
   description:
-    'Gods Plan Supplement — authentic sports nutrition. Mass gainers and whey isolates from GNC, C9 Nutrition and Outlast Labz, delivered across India.',
-  icons: { icon: '/favicon.png' },
+    "Gods Plan Supplement — authentic sports nutrition. Mass gainers and whey isolates from GNC, C9 Nutrition and Outlast Labz, delivered across India.",
+  icons: { icon: "/favicon.png" },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0A0A0A',
+  themeColor: "#0A0A0A",
 };
 
 // re-render pages with fresh catalog data at most once a minute
