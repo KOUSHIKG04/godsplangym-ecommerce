@@ -630,10 +630,7 @@ button {
   font-family: var(--display);
   font-size: clamp(88px, 13.2vw, 190px);
   /* Two lines, sized by width and by height so they clear the info block */
-  font-size: max(
-    64px,
-    min(clamp(88px, 15vw, 230px), calc((min(100svh, 900px) - 420px) / 1.68))
-  );
+  font-size: max(64px, min(clamp(88px, 15vw, 230px), calc((min(100svh, 900px) - 420px) / 1.68)));
   line-height: 0.84;
   letter-spacing: 0.01em;
   color: rgba(255, 255, 255, 0.94);
@@ -682,8 +679,7 @@ button {
     opacity 0.8s var(--ease);
 }
 .slide.is-active .slide__product {
-  transform: rotate(-4deg) rotateY(var(--tilt-y, 0deg))
-    rotateX(var(--tilt-x, 0deg));
+  transform: rotate(-4deg) rotateY(var(--tilt-y, 0deg)) rotateX(var(--tilt-x, 0deg));
   opacity: 1;
   animation: float 6s ease-in-out 1s infinite;
 }
@@ -797,26 +793,49 @@ button {
     left: 66%;
   }
 }
-/* Desktop: headline sits right above the info, the pair centred in the hero */
+/* Desktop: headline and info on the left, product on the right, the group centred in the hero */
 @media (min-width: 761px) {
   .slide__inner {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas:
+      "headline stage"
+      "info stage";
     justify-content: center;
-    gap: 28px;
-    padding: calc(var(--header-h) + 24px) clamp(24px, 6.7vw, 96px)
-      clamp(48px, 8%, 72px);
+    align-content: center;
+    column-gap: clamp(32px, 5vw, 80px);
+    row-gap: 24px;
+    padding: calc(var(--header-h) + 24px) clamp(24px, 6.7vw, 96px) clamp(48px, 8%, 72px);
   }
   .slide__headline,
-  .slide__info {
+  .slide__info,
+  .slide__stage {
     position: relative;
     left: auto;
     top: auto;
     bottom: auto;
   }
+  .slide__headline {
+    grid-area: headline;
+    align-self: end;
+    font-size: max(56px, min(clamp(72px, 9vw, 150px), calc((min(100svh, 900px) - 440px) / 1.68)));
+  }
   .slide__info {
-    justify-self: start;
+    grid-area: info;
+    align-self: start;
     width: max-content;
+  }
+  .slide__stage {
+    grid-area: stage;
+    align-self: center;
+    width: clamp(240px, 24vw, 380px);
+    transform: none;
+  }
+  .slide__info .stat b {
+    font-size: 32px;
+  }
+  .slide__info .price-block b {
+    font-size: 38px;
   }
 }
 @media (max-width: 760px) {
@@ -1137,12 +1156,7 @@ button {
   position: relative;
   aspect-ratio: 305 / 300;
   background:
-    radial-gradient(
-      circle at 50% 55%,
-      rgba(212, 165, 55, 0.3),
-      transparent 65%
-    ),
-    var(--ink-800);
+    radial-gradient(circle at 50% 55%, rgba(212, 165, 55, 0.3), transparent 65%), var(--ink-800);
   display: grid;
   place-items: center;
 }
@@ -1290,12 +1304,7 @@ button {
   gap: 24px;
   padding: clamp(110px, 13vw, 200px) var(--gutter) 72px;
   background:
-    radial-gradient(
-      ellipse at 50% 45%,
-      rgba(212, 165, 55, 0.32),
-      transparent 70%
-    ),
-    var(--ink-950);
+    radial-gradient(ellipse at 50% 45%, rgba(212, 165, 55, 0.32), transparent 70%), var(--ink-950);
 }
 .banner__word {
   position: absolute;
@@ -1491,7 +1500,9 @@ button {
   color: rgba(255, 255, 255, 0.9);
   border-bottom: 1px solid rgba(255, 255, 255, 0.24);
   padding-bottom: 2px;
-  transition: color 0.2s, border-color 0.2s;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
 }
 .footer__about:hover {
   color: var(--gold-300);
@@ -1718,11 +1729,7 @@ button {
   display: grid;
   place-items: center;
   background:
-    radial-gradient(
-      circle at 50% 45%,
-      rgba(255, 255, 255, 0.16),
-      rgba(0, 0, 0, 0.55) 72%
-    ),
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.55) 72%),
     var(--pdp-bg, var(--ink-800));
   border: 1px solid var(--line);
   perspective: 1200px;
@@ -1732,8 +1739,7 @@ button {
   height: 82%;
   object-fit: contain;
   filter: drop-shadow(-18px 44px 40px rgba(0, 0, 0, 0.55));
-  transform: rotate(-3deg) rotateY(var(--tilt-y, 0deg))
-    rotateX(var(--tilt-x, 0deg));
+  transform: rotate(-3deg) rotateY(var(--tilt-y, 0deg)) rotateX(var(--tilt-x, 0deg));
   transition: transform 0.3s ease-out;
 }
 .pdp__media .slide__tag {
@@ -2359,12 +2365,7 @@ button {
   font-weight: 600;
 }
 .skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--ink-900),
-    var(--ink-800),
-    var(--ink-900)
-  );
+  background: linear-gradient(90deg, var(--ink-900), var(--ink-800), var(--ink-900));
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
   border-radius: var(--radius);
@@ -2568,7 +2569,6 @@ summary {
   }
 }
 
-
 /* Hero on phones: nothing below the buttons, so less bottom space */
 @media (max-width: 760px) {
   .slide__inner {
@@ -2643,4 +2643,3 @@ summary {
     font-size: clamp(32px, 10vw, 48px);
   }
 }
-

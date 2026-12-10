@@ -1,5 +1,5 @@
-import { Suspense } from 'react';
-import { Account } from '../../features/account/index.ts';
+import { Suspense } from "react";
+import { Account } from "../../features/account/index.ts";
 
 export default function AccountPage() {
   return (

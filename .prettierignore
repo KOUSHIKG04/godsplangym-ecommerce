@@ -1,0 +1,12 @@
+node_modules
+.next
+dist
+bun.lock
+AGENTS.md
+apps/web/next-env.d.ts
+apps/web/src/shared/lib/imageManifest.json
+.claude
+.agents
+skills-lock.json
+supabase/.temp
+supabase/.branches

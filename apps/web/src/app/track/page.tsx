@@ -1,4 +1,4 @@
-import { Track } from '../../features/orders/index.ts';
+import { Track } from "../../features/orders/index.ts";
 
 export default function TrackPage() {
   return <Track />;

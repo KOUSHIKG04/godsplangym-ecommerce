@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
+import { useEffect, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 
 export function readJson<T>(key: string, fallback: T): T {
-  if (typeof window === 'undefined') return fallback;
+  if (typeof window === "undefined") return fallback;
   try {
     const raw = localStorage.getItem(key);
-    return raw === null ? fallback : (JSON.parse(raw) as T) ?? fallback;
+    return raw === null ? fallback : ((JSON.parse(raw) as T) ?? fallback);
   } catch {
     return fallback;
   }
@@ -16,7 +16,10 @@ export function readJson<T>(key: string, fallback: T): T {
  * (so hydration matches), then loads the stored value after mount and persists every change.
  * The third value is false until the stored value has been read.
  */
-export function useStoredState<T>(key: string, fallback: T): [T, Dispatch<SetStateAction<T>>, boolean] {
+export function useStoredState<T>(
+  key: string,
+  fallback: T,
+): [T, Dispatch<SetStateAction<T>>, boolean] {
   const initial = useRef(fallback);
   const [value, setValue] = useState<T>(fallback);
   const [loaded, setLoaded] = useState(false);

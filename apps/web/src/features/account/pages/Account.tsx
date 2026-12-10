@@ -1,6 +1,18 @@
-'use client';
+"use client";
 import { useEffect, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { output } from "zod";
+import {
+  loginSchema,
+  profileSchema,
+  registerSchema,
+  type LoginInput,
+  type ProfileInput,
+  type RegisterInput,
+} from "@gods-plan/shared";
+import { applyServerErrors, digits } from "../../../shared/lib/forms.ts";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Icon from "../../../shared/ui/Icon.tsx";
@@ -17,50 +29,55 @@ function AuthForms() {
   const params = useSearchParams();
   const [mode, setMode] = useState<"login" | "register">("login");
   // Sign-up is by mobile number; log-in accepts a mobile number or (for admin) an email.
-  const [f, setF] = useState({ name: "", login: "", phone: "", password: "" });
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof f) => (e: ChangeEvent<HTMLInputElement>) =>
-    setF((x) => ({
-      ...x,
-      [k]:
-        k === "phone"
-          ? e.target.value.replace(/\D/g, "").slice(0, 10)
-          : e.target.value,
-    }));
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      if (mode === "login") await auth.login(f.login.trim(), f.password);
-      else await auth.register({ name: f.name, phone: f.phone, password: f.password });
-      const next = params.get("next");
-      if (next && next.startsWith("/")) router.push(next);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed.");
-    }
-    setBusy(false);
+  const loginForm = useForm<LoginInput, unknown, output<typeof loginSchema>>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { identifier: "", password: "" },
+  });
+  const registerForm = useForm<RegisterInput, unknown, output<typeof registerSchema>>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { name: "", phone: "", password: "" },
+  });
+  const active = mode === "login" ? loginForm : registerForm;
+  const busy = active.formState.isSubmitting;
+  const errors = active.formState.errors as Record<string, { message?: string } | undefined>;
+  const error =
+    ["identifier", "name", "phone", "password", "root"]
+      .map((k) => errors[k]?.message)
+      .find(Boolean) ?? "";
+  const setError = (message: string) => active.setError("root", { message });
+  const done = () => {
+    const next = params.get("next");
+    if (next && next.startsWith("/")) router.push(next);
   };
+  const submit =
+    mode === "login"
+      ? loginForm.handleSubmit(async ({ identifier, password }) => {
+          try {
+            await auth.login(identifier, password);
+            done();
+          } catch (err) {
+            setError(applyServerErrors(loginForm.setError, err, "Authentication failed."));
+          }
+        })
+      : registerForm.handleSubmit(async (input) => {
+          try {
+            await auth.register(input);
+            done();
+          } catch (err) {
+            setError(applyServerErrors(registerForm.setError, err, "Authentication failed."));
+          }
+        });
 
   return (
-    <div
-      className="container"
-      style={{ paddingTop: 56, paddingBottom: 96, maxWidth: 520 }}
-    >
-      <form
-        className="panel"
-        onSubmit={submit}
-        style={{ display: "grid", gap: 16 }}
-      >
+    <div className="container" style={{ paddingTop: 56, paddingBottom: 96, maxWidth: 520 }}>
+      <form className="panel" onSubmit={submit} noValidate style={{ display: "grid", gap: 16 }}>
         <div className="tabs">
           <button
             type="button"
             className={`tab ${mode === "login" ? "is-active" : ""}`}
             onClick={() => {
               setMode("login");
-              setError("");
+              registerForm.clearErrors();
             }}
           >
             LOG IN
@@ -70,15 +87,13 @@ function AuthForms() {
             className={`tab ${mode === "register" ? "is-active" : ""}`}
             onClick={() => {
               setMode("register");
-              setError("");
+              loginForm.clearErrors();
             }}
           >
             CREATE ACCOUNT
           </button>
         </div>
-        <h2 style={{ marginBottom: 0 }}>
-          {mode === "login" ? "WELCOME BACK" : "JOIN THE PLAN"}
-        </h2>
+        <h2 style={{ marginBottom: 0 }}>{mode === "login" ? "WELCOME BACK" : "JOIN THE PLAN"}</h2>
         {mode === "register" && (
           <>
             <div className="field">
@@ -88,8 +103,7 @@ function AuthForms() {
                 className="input"
                 required
                 autoComplete="name"
-                value={f.name}
-                onChange={set("name")}
+                {...registerForm.register("name")}
               />
             </div>
             <div className="field">
@@ -103,8 +117,10 @@ function AuthForms() {
                 pattern="[6-9][0-9]{9}"
                 title="10-digit Indian mobile number"
                 autoComplete="tel-national"
-                value={f.phone}
-                onChange={set("phone")}
+                {...registerForm.register("phone")}
+                onInput={(e) => {
+                  e.currentTarget.value = digits(10)(e.currentTarget.value);
+                }}
               />
             </div>
           </>
@@ -117,8 +133,7 @@ function AuthForms() {
               className="input"
               required
               autoComplete="username"
-              value={f.login}
-              onChange={set("login")}
+              {...loginForm.register("identifier")}
             />
           </div>
         )}
@@ -130,15 +145,13 @@ function AuthForms() {
             className="input"
             required
             minLength={mode === "register" ? 8 : undefined}
-            autoComplete={
-              mode === "login" ? "current-password" : "new-password"
-            }
-            value={f.password}
-            onChange={set("password")}
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            key={mode}
+            {...(mode === "login"
+              ? loginForm.register("password")
+              : registerForm.register("password"))}
           />
-          {mode === "register" && (
-            <small className="muted">At least 8 characters.</small>
-          )}
+          {mode === "register" && <small className="muted">At least 8 characters.</small>}
         </div>
         {error && (
           <p className="form-error" role="alert">
@@ -146,13 +159,7 @@ function AuthForms() {
           </p>
         )}
         <button className="btn btn--gold btn--block" disabled={busy}>
-          {busy ? (
-            <span className="spinner" />
-          ) : mode === "login" ? (
-            "Log in"
-          ) : (
-            "Create account"
-          )}
+          {busy ? <span className="spinner" /> : mode === "login" ? "Log in" : "Create account"}
         </button>
         <p className="muted" style={{ fontSize: 13, margin: 0 }}>
           Placed an order as a guest?{" "}
@@ -169,20 +176,31 @@ function AuthForms() {
 export default function Account() {
   const { user, ready, setUser, logout } = useAuth();
   const toast = useToast();
-  const [orders, setOrders] = useState<Order[] | null>(null);
-  const [profile, setProfile] = useState({ name: "", phone: "" });
-  const [saving, setSaving] = useState(false);
+  const ordersQuery = useQuery({
+    queryKey: ["my-orders", user?.id],
+    queryFn: () => api<Order[]>("/me/orders"),
+    enabled: Boolean(user),
+  });
+  const orders = user ? (ordersQuery.data ?? (ordersQuery.isError ? [] : null)) : null;
+  const profile = useForm<ProfileInput, unknown, output<typeof profileSchema>>({
+    resolver: zodResolver(profileSchema),
+    values: { name: user?.name ?? "", phone: user?.phone ?? "" },
+  });
+  const saveProfile = useMutation({
+    mutationFn: (input: output<typeof profileSchema>) =>
+      api<{ user: User }>("/me", { method: "PATCH", body: input }),
+    onSuccess: (r) => {
+      setUser(r.user);
+      toast("Profile saved.");
+    },
+    onError: (err) =>
+      toast(applyServerErrors(profile.setError, err, "Failed to save profile."), "error"),
+  });
+  const saving = saveProfile.isPending;
 
   useEffect(() => {
     document.title = "My account — Gods Plan Supplement";
   }, []);
-  useEffect(() => {
-    if (!user) return;
-    setProfile({ name: user.name, phone: user.phone || "" });
-    api<Order[]>("/me/orders")
-      .then(setOrders)
-      .catch(() => setOrders([]));
-  }, [user]);
 
   if (!ready)
     return (
@@ -270,15 +288,11 @@ export default function Account() {
                       <td>
                         <b>{o.number}</b>
                       </td>
-                      <td>
-                        {new Date(o.createdAt).toLocaleDateString("en-IN")}
-                      </td>
+                      <td>{new Date(o.createdAt).toLocaleDateString("en-IN")}</td>
                       <td>{o.items.reduce((s, i) => s + i.qty, 0)}</td>
                       <td>{inr(o.total)}</td>
                       <td>
-                        <span className={`status-pill ${o.status}`}>
-                          {STATUS_LABEL[o.status]}
-                        </span>
+                        <span className={`status-pill ${o.status}`}>{STATUS_LABEL[o.status]}</span>
                       </td>
                       <td>
                         <Link href={`/order/${o.id}`} className="gold">
@@ -296,38 +310,20 @@ export default function Account() {
           <form
             className="panel"
             style={{ display: "grid", gap: 14 }}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setSaving(true);
-              try {
-                const r = await api<{ user: User }>("/me", {
-                  method: "PATCH",
-                  body: profile,
-                });
-                setUser(r.user);
-                toast("Profile saved.");
-              } catch (err) {
+            noValidate
+            onSubmit={profile.handleSubmit(
+              (input) => saveProfile.mutate(input),
+              (errors) =>
                 toast(
-                  err instanceof Error
-                    ? err.message
-                    : "Failed to save profile.",
+                  errors.name?.message || errors.phone?.message || "Please check your details.",
                   "error",
-                );
-              }
-              setSaving(false);
-            }}
+                ),
+            )}
           >
             <h3>PROFILE</h3>
             <div className="field">
               <label htmlFor="p-name">Name</label>
-              <input
-                id="p-name"
-                className="input"
-                value={profile.name}
-                onChange={(e) =>
-                  setProfile((p) => ({ ...p, name: e.target.value }))
-                }
-              />
+              <input id="p-name" className="input" {...profile.register("name")} />
             </div>
             {user.email && (
               <div className="field">
@@ -341,13 +337,10 @@ export default function Account() {
                 id="p-phone"
                 className="input"
                 inputMode="numeric"
-                value={profile.phone}
-                onChange={(e) =>
-                  setProfile((p) => ({
-                    ...p,
-                    phone: e.target.value.replace(/\D/g, "").slice(0, 10),
-                  }))
-                }
+                {...profile.register("phone")}
+                onInput={(e) => {
+                  e.currentTarget.value = digits(10)(e.currentTarget.value);
+                }}
               />
             </div>
             <button
@@ -373,8 +366,7 @@ export default function Account() {
                 >
                   <Icon name="pin" size={16} className="gold" />
                   {a.line1}
-                  {a.line2 ? `, ${a.line2}` : ""}, {a.city}, {a.state}{" "}
-                  {a.pincode}
+                  {a.line2 ? `, ${a.line2}` : ""}, {a.city}, {a.state} {a.pincode}
                 </p>
               ))
             ) : (

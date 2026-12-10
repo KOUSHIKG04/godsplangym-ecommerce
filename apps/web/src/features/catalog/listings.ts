@@ -1,4 +1,4 @@
-import type { Product, ProductListing } from '../../shared/types.ts';
+import type { Product, ProductListing } from "../../shared/types.ts";
 
 /** One card per product size, the way the Figma product grids are laid out. */
 export function listings(products: Product[]): ProductListing[] {

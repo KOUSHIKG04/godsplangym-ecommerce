@@ -1,5 +1,5 @@
-'use client';
-import Link from 'next/link';
+"use client";
+import Link from "next/link";
 import Icon from "../shared/ui/Icon.tsx";
 import { contact, parentBrand, socials } from "../shared/lib/contact.ts";
 
@@ -11,32 +11,58 @@ export default function Footer() {
           <div className="footer__brand">
             <Link className="footer__logo" href="/" aria-label="Gods Plan Supplement home">
               <img src="/images/logo-icon.webp" alt="" width="40" height="40" />
-              <span>GODS PLAN <b>SUPPLEMENT</b></span>
+              <span>
+                GODS PLAN <b>SUPPLEMENT</b>
+              </span>
             </Link>
             <p>
               Authentic sports nutrition from {parentBrand.name}, {parentBrand.city}.
             </p>
-            <p className="footer__reseller">Official reseller · GNC · C9 Nutrition · Outlast Labz</p>
-            <Link className="footer__about" href="/info/about">About us</Link>
+            <p className="footer__reseller">
+              Official reseller · GNC · C9 Nutrition · Outlast Labz
+            </p>
+            <Link className="footer__about" href="/info/about">
+              About us
+            </Link>
           </div>
           <nav aria-label="Help">
             <h4>Help</h4>
             <ul>
-              <li><Link href="/track">Track Your Order</Link></li>
-              <li><Link href="/info/faq">FAQs</Link></li>
-              <li><Link href="/info/contact">Contact Us</Link></li>
-              <li><Link href="/info/authenticity">Verify Authenticity</Link></li>
-              <li><Link href="/info/grievance">Grievance Redressal</Link></li>
+              <li>
+                <Link href="/track">Track Your Order</Link>
+              </li>
+              <li>
+                <Link href="/info/faq">FAQs</Link>
+              </li>
+              <li>
+                <Link href="/info/contact">Contact Us</Link>
+              </li>
+              <li>
+                <Link href="/info/authenticity">Verify Authenticity</Link>
+              </li>
+              <li>
+                <Link href="/info/grievance">Grievance Redressal</Link>
+              </li>
             </ul>
           </nav>
           <nav aria-label="Policies">
             <h4>Policies</h4>
             <ul>
-              <li><Link href="/info/shipping">Shipping Policy</Link></li>
-              <li><Link href="/info/returns">Cancellation &amp; Refund Policy</Link></li>
-              <li><Link href="/info/terms">Terms &amp; Conditions</Link></li>
-              <li><Link href="/info/privacy">Privacy Policy</Link></li>
-              <li><Link href="/info/disclaimer">Disclaimer</Link></li>
+              <li>
+                <Link href="/info/shipping">Shipping Policy</Link>
+              </li>
+              <li>
+                <Link href="/info/returns">Cancellation &amp; Refund Policy</Link>
+              </li>
+              <li>
+                <Link href="/info/terms">Terms &amp; Conditions</Link>
+              </li>
+              <li>
+                <Link href="/info/privacy">Privacy Policy</Link>
+              </li>
+              <li>
+                <Link href="/info/disclaimer">Disclaimer</Link>
+              </li>
             </ul>
           </nav>
           <div className="footer__contact">
@@ -62,7 +88,7 @@ export default function Footer() {
                 ))}
               </li>
               <li>
-                <address>{contact.addressLines.join(' ')}</address>
+                <address>{contact.addressLines.join(" ")}</address>
               </li>
             </ul>
           </div>
